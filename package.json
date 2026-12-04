@@ -1,0 +1,11 @@
+{
+  "name": "soldergrip-3d-verification",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline verification suite for the SolderGrip 3D print-flat soldering jig.",
+  "scripts": {
+    "test": "node --test tests/verify_soldergrip.mjs"
+  },
+  "devDependencies": {}
+}

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SolderGrip 3D</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="title-row">
+      <h1>SolderGrip 3D</h1>
+      <div class="title-actions" aria-label="Demo controls">
+        <button class="primary-action" id="demoButton" type="button">Run 30s judge demo</button>
+        <button class="secondary-action" id="resetButton" type="button">Reset view</button>
+      </div>
+    </header>
+
+    <section class="workbench" aria-label="Interactive soldering jig companion">
+      <div class="diagram-panel">
+        <div class="diagram-toolbar">
+          <div class="progress-wrap">
+            <span class="progress-label">Demo time</span>
+            <progress id="demoProgress" max="30" value="0">0s</progress>
+            <span class="progress-value" id="demoTime">0.0s</span>
+          </div>
+          <p class="cad-note">Nominal CAD geometry. No physical print result is claimed.</p>
+        </div>
+
+        <svg id="mechanismSvg" viewBox="0 0 920 520" role="img" aria-labelledby="svgTitle svgDesc">
+          <title id="svgTitle">Top view of the SolderGrip adjustable PCB and wire soldering jig</title>
+          <desc id="svgDesc">A scaled diagram of the slotted rail, two sliding jaws, a vertical PCB edge, cam levers, and five wire tinning channels.</desc>
+          <defs>
+            <pattern id="benchGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#263241" stroke-width="1" opacity="0.48"/>
+            </pattern>
+            <marker id="arrowEnd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#ffad66"/>
+            </marker>
+          </defs>
+          <rect class="svg-bench" x="0" y="0" width="920" height="520" rx="24"/>
+          <rect class="grid-wash" x="18" y="18" width="884" height="484" rx="18"/>
+          <g id="railLayer"></g>
+          <g id="wireLayer"></g>
+          <g id="pcbLayer"></g>
+          <g id="jawLayer"></g>
+          <g id="leverLayer"></g>
+          <g id="dimensionLayer"></g>
+          <g id="detailLayer"></g>
+        </svg>
+      </div>
+
+      <aside class="control-panel" aria-label="Jig controls">
+        <section class="control-section" aria-labelledby="widthControlLabel">
+          <div class="control-heading-row">
+            <h2 id="widthControlLabel">PCB width</h2>
+            <output id="widthOutput" for="widthInput">60 mm</output>
+          </div>
+          <input id="widthInput" type="range" min="20" max="100" step="1" value="60" aria-describedby="widthHelp">
+          <div class="range-scale" aria-hidden="true"><span>20</span><span>100</span></div>
+          <p id="widthHelp" class="control-help">Sets the distance between the two inner jaw faces.</p>
+        </section>
+
+        <section class="control-section" aria-labelledby="gaugeHeading">
+          <h2 id="gaugeHeading">Wire channel</h2>
+          <div class="gauge-grid" role="group" aria-label="Wire gauge selection">
+            <button type="button" class="gauge-button" data-awg="18">18 AWG</button>
+            <button type="button" class="gauge-button" data-awg="20">20 AWG</button>
+            <button type="button" class="gauge-button" data-awg="22">22 AWG</button>
+            <button type="button" class="gauge-button" data-awg="24">24 AWG</button>
+            <button type="button" class="gauge-button" data-awg="26">26 AWG</button>
+          </div>
+        </section>
+
+        <section class="control-section" aria-labelledby="camHeading">
+          <h2 id="camHeading">Cam lock</h2>
+          <button type="button" class="lock-toggle" id="lockButton" aria-pressed="false">Lock both cam levers</button>
+          <p class="control-help">A quarter turn swings each printed tooth across the open mouth of the PCB edge channel.</p>
+        </section>
+
+        <section class="control-section proof-section" aria-labelledby="proofHeading">
+          <h2 id="proofHeading">Live proof card</h2>
+          <div id="proofCard" class="proof-card" aria-live="polite"></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="data-section" aria-label="Nominal CAD dimensions">
+      <dl class="data-grid">
+        <div>
+          <dt>Jaw faces</dt>
+          <dd id="jawFacesData">60.0 / 120.0 mm</dd>
+        </div>
+        <div>
+          <dt>Carriage outer ends</dt>
+          <dd id="carriageEndsData">28.0 / 152.0 mm</dd>
+        </div>
+        <div>
+          <dt>Dovetail clearance</dt>
+          <dd>0.275 mm per side nominal</dd>
+        </div>
+        <div>
+          <dt>PCB grip</dt>
+          <dd>1.8 mm open channel, 1.5 mm relaxed pad gap</dd>
+        </div>
+        <div>
+          <dt>Selected channel</dt>
+          <dd id="wireData">22 AWG, 1.06 mm opening</dd>
+        </div>
+        <div>
+          <dt>Cam state</dt>
+          <dd id="camData">Unlocked</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
