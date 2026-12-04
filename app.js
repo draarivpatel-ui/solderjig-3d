@@ -5,6 +5,7 @@
   var RAIL_CENTER_X = 90;
   var CARRIAGE_LENGTH = 32;
   var PIVOT_OFFSET = 12;
+  var EDGE_INSERTION_DEPTH = 3;
   var MIN_WIDTH = 20;
   var MAX_WIDTH = 100;
   var DEMO_DURATION_MS = 30000;
@@ -12,9 +13,9 @@
   var WIRE_CHANNELS = [
     { awg: 18, wireDiameter: 1.024, x: 9, halfWidth: 0.72, depth: 0.86 },
     { awg: 20, wireDiameter: 0.812, x: 15, halfWidth: 0.62, depth: 0.74 },
-    { awg: 22, wireDiameter: 0.644, x: 21, halfWidth: 0.53, depth: 0.64 },
-    { awg: 24, wireDiameter: 0.511, x: 27, halfWidth: 0.45, depth: 0.55 },
-    { awg: 26, wireDiameter: 0.405, x: 33, halfWidth: 0.38, depth: 0.48 }
+    { awg: 22, wireDiameter: 0.644, x: 21, halfWidth: 0.6, depth: 0.64 },
+    { awg: 24, wireDiameter: 0.511, x: 27, halfWidth: 0.6, depth: 0.6 },
+    { awg: 26, wireDiameter: 0.405, x: 33, halfWidth: 0.6, depth: 0.6 }
   ];
 
   var DEMO_FRAMES = [
@@ -36,10 +37,15 @@
 
   function layoutForWidth(widthValue) {
     var width = clampWidth(widthValue);
-    var leftInner = RAIL_CENTER_X - width / 2;
-    var rightInner = RAIL_CENTER_X + width / 2;
+    var jawSpacing = width - 2 * EDGE_INSERTION_DEPTH;
+    var leftInner = RAIL_CENTER_X - jawSpacing / 2;
+    var rightInner = RAIL_CENTER_X + jawSpacing / 2;
     return {
       width: width,
+      jawSpacing: jawSpacing,
+      insertionDepth: EDGE_INSERTION_DEPTH,
+      boardLeft: leftInner - EDGE_INSERTION_DEPTH,
+      boardRight: rightInner + EDGE_INSERTION_DEPTH,
       leftInner: leftInner,
       rightInner: rightInner,
       leftOuter: leftInner - CARRIAGE_LENGTH,
@@ -78,9 +84,10 @@
   function buildProofText(state) {
     var layout = layoutForWidth(state.width);
     var channel = channelForAwg(state.awg);
-    var lockText = state.locked ? "engaged as 3 mm insertion-depth stops" : "disengaged for full-depth PCB insertion";
+    var lockText = state.locked ? "engaged as 3 mm insertion-depth stops" : "disengaged with the teeth clear of the edge channels";
     return "Nominal CAD state. " +
-      layout.width + " mm jaw spacing places the inner faces at " + formatMm(layout.leftInner) + " mm and " + formatMm(layout.rightInner) + " mm. " +
+      layout.width + " mm physical PCB width gives " + formatMm(layout.jawSpacing) + " mm jaw spacing, with inner faces at " + formatMm(layout.leftInner) + " mm and " + formatMm(layout.rightInner) + " mm. " +
+      "Each board edge inserts " + formatMm(layout.insertionDepth) + " mm beyond its jaw face. " +
       channel.awg + " AWG uses a " + formatMm(channel.halfWidth * 2, 2) + " mm V opening. " +
       "Both depth-stop levers are " + lockText + ". They do not lock the PCB. This is geometry validation only, not a printed-part result.";
   }
@@ -227,16 +234,16 @@
     var y1 = sy(32.8);
     var markup = el("rect", {
       class: "pcb-body",
-      x: n(sx(layout.leftInner)), y: n(y0),
-      width: n(sx(layout.rightInner) - sx(layout.leftInner)), height: n(y1 - y0), rx: 2
+      x: n(sx(layout.boardLeft)), y: n(y0),
+      width: n(sx(layout.boardRight) - sx(layout.boardLeft)), height: n(y1 - y0), rx: 2
     });
     markup += el("line", {
       class: "pcb-edge-line",
-      x1: n(sx(layout.leftInner)), y1: n(y0 - 5), x2: n(sx(layout.leftInner)), y2: n(y1 + 5)
+      x1: n(sx(layout.boardLeft)), y1: n(y0 - 5), x2: n(sx(layout.boardLeft)), y2: n(y1 + 5)
     });
     markup += el("line", {
       class: "pcb-edge-line",
-      x1: n(sx(layout.rightInner)), y1: n(y0 - 5), x2: n(sx(layout.rightInner)), y2: n(y1 + 5)
+      x1: n(sx(layout.boardRight)), y1: n(y0 - 5), x2: n(sx(layout.boardRight)), y2: n(y1 + 5)
     });
     els.pcbLayer.innerHTML = markup;
   }
@@ -249,14 +256,14 @@
     var x1 = sx(Math.max(inner, outer));
     var spineY0 = sy(28.275);
     var spineY1 = sy(35.725);
-    var headY0 = sy(28);
-    var headY1 = sy(36);
-    var slotY0 = sy(31.1);
-    var slotY1 = sy(32.9);
-    var headX0 = isLeft ? sx(inner - 9) : sx(inner);
-    var headX1 = isLeft ? sx(inner) : sx(inner + 9);
-    var slotX0 = isLeft ? sx(inner - 4) : sx(inner);
-    var slotX1 = isLeft ? sx(inner) : sx(inner + 4);
+    var headY0 = sy(26);
+    var headY1 = sy(38);
+    var slotY0 = sy(32 - 4.3 / 2);
+    var slotY1 = sy(32 + 4.3 / 2);
+    var headX0 = isLeft ? sx(inner - 15) : sx(inner);
+    var headX1 = isLeft ? sx(inner) : sx(inner + 15);
+    var slotX0 = isLeft ? sx(inner - 6) : sx(inner);
+    var slotX1 = isLeft ? sx(inner) : sx(inner + 6);
     var fingerA = isLeft ? inner - 5.8 : inner + 5.8;
     var markup = "";
 
@@ -313,15 +320,15 @@
 
   function renderDimensions(layout) {
     var y = 282;
-    var x0 = sx(layout.leftInner);
-    var x1 = sx(layout.rightInner);
+    var x0 = sx(layout.boardLeft);
+    var x1 = sx(layout.boardRight);
     var mid = (x0 + x1) / 2;
     var markup = el("line", {
       class: "dimension-line", x1: n(x0), y1: y, x2: n(x1), y2: y
     });
     markup += el("text", {
       class: "dimension-text", x: n(mid), y: y - 9, "text-anchor": "middle"
-    }, layout.width + " mm PCB width setting");
+    }, layout.width + " mm physical PCB width");
     els.dimensionLayer.innerHTML = markup;
   }
 
@@ -334,7 +341,7 @@
 
     markup += el("rect", { class: "detail-box", x: 58, y: 318, width: 382, height: 166, rx: 14 });
     markup += el("text", { class: "detail-title", x: 78, y: 346 }, "Compliant PCB edge grip");
-    markup += el("text", { class: "detail-copy", x: 78, y: 368 }, "Open channel 1.8 mm. Relaxed pad gap 1.5 mm.");
+    markup += el("text", { class: "detail-copy", x: 78, y: 368 }, "Open channel 4.3 mm. Relaxed pad gap 1.5 mm.");
     markup += el("text", { class: "detail-copy", x: 78, y: 386 }, "Twin printed flex fingers share the 0.1 mm design preload.");
     markup += "<g transform=\"translate(84 404)\">";
     markup += el("rect", { x: 0, y: 24, width: 250, height: 20, rx: 5, fill: "rgba(255,173,102,0.24)", stroke: "#ffbe7d" });

@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import vm from "node:vm";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -159,9 +160,9 @@ test("binary STLs are watertight, outward wound, positive volume, and print flat
     ["soldergrip_cam_lever.stl", 2]
   ]);
   const expectedTriangles = new Map([
-    ["soldergrip_rail_base.stl", 884],
-    ["soldergrip_jaw_pair.stl", 1908],
-    ["soldergrip_cam_lever.stl", 1900]
+    ["soldergrip_rail_base.stl", 148],
+    ["soldergrip_jaw_pair.stl", 1336],
+    ["soldergrip_cam_lever.stl", 680]
   ]);
   for (const filename of mainStls) {
     const mesh = validateMesh(filename);
@@ -177,8 +178,17 @@ test("dimensions record the required mechanism, clearance, range, and zero inter
   assert.ok(dimensions.jaw_carriages.sliding_clearance_per_side <= 0.3);
   assert.deepEqual(dimensions.jaw_carriages.pcb_width_range, [20, 100]);
   assert.equal(dimensions.jaw_carriages.grip.pcb_nominal_thickness, 1.6);
-  assert.equal(dimensions.jaw_carriages.grip.open_channel_width, 1.8);
+  assert.equal(dimensions.jaw_carriages.grip.open_channel_width, 4.3);
   assert.equal(dimensions.jaw_carriages.grip.relaxed_finger_pad_gap, 1.5);
+  assert.equal(dimensions.jaw_carriages.pcb_edge_insertion_depth_per_side, 3);
+  assert.deepEqual(dimensions.jaw_carriages.jaw_spacing_range, [14, 94]);
+  assert.equal(dimensions.jaw_carriages.nominal_pcb_width_in_assembly, 60);
+  assert.equal(dimensions.jaw_carriages.nominal_jaw_spacing_in_assembly, 54);
+  assert.equal(dimensions.jaw_carriages.grip.flex_beam_thickness, 1.2);
+  assert.equal(dimensions.continuous_motion_sweep_validation.positions_total, 273);
+  assert.equal(dimensions.continuous_motion_sweep_validation.required_maximum_interference_mm3, 0);
+  assert.equal(dimensions.minimum_feature_gate.minimum_required_dimension_mm, 1.2);
+  assert.equal(dimensions.zero_support_geometry_scan.required_unsupported_horizontal_downface_area_mm2, 0);
   assert.equal(dimensions.rail_base.wire_tinning_channels.length, 5);
   assert.deepEqual(dimensions.rail_base.wire_tinning_channels.map((item) => item.awg), [18, 20, 22, 24, 26]);
   const interference = dimensions.nominal_assembly.boolean_interference_mm3;
@@ -199,6 +209,49 @@ test("dimensions record the required mechanism, clearance, range, and zero inter
       assert.equal(Object.keys(pose).length, 10);
       assert.ok(Object.values(pose).every((value) => value === 0), "depth-stop range overlap is not exactly 0.0 mm3");
     }
+  }
+});
+
+test("independent continuous sweep, minimum-feature, stop-contact, and downface probes pass", () => {
+  const probe = spawnSync("python3", [path.join(cadDir, "check_soldergrip_motion.py")], {
+    cwd: cadDir,
+    encoding: "utf8"
+  });
+  assert.equal(probe.status, 0, probe.stderr || probe.stdout);
+  const report = JSON.parse(probe.stdout);
+  assert.equal(report.motion_sweep.angle_step_degrees, 1);
+  assert.equal(report.motion_sweep.positions_per_width, 91);
+  assert.equal(report.motion_sweep.positions_total, 273);
+  assert.deepEqual(Object.keys(report.motion_sweep.by_width).sort(), ["100mm", "20mm", "60mm"]);
+  assert.ok(Object.values(report.motion_sweep.pair_maxima_mm3).every((value) => value === 0), "continuous lever sweep collision is not exactly 0.0 mm3");
+  for (const widthReport of Object.values(report.motion_sweep.by_width)) {
+    assert.ok(Object.values(widthReport).every((value) => value === 0), "per-width sweep collision is not exactly 0.0 mm3");
+  }
+  const contact = report.depth_stop_contact_probe;
+  assert.equal(contact.documented_depth_mm, 3);
+  assert.deepEqual(contact.at_documented_depth, { left_overlap_mm3: 0, right_overlap_mm3: 0 });
+  assert.ok(contact.at_plus_0p01mm.left_overlap_mm3 > 0.04, "left stop plane does not contact at the documented depth");
+  assert.ok(contact.at_plus_0p01mm.right_overlap_mm3 > 0.04, "right stop plane does not contact at the documented depth");
+  for (const [name, value] of Object.entries(report.minimum_feature_dimensions_mm)) {
+    assert.ok(value >= 1.2, name + " is below the 1.2 mm minimum feature gate");
+  }
+  for (const side of ["left", "right"]) {
+    const probes = report.geometric_feature_probes[side];
+    assert.ok(probes.lower_flex_beam_fill_ratio >= 0.999999, side + " lower flex beam is not solid through its 1.2 mm gauge thickness");
+    assert.ok(probes.upper_flex_beam_fill_ratio >= 0.999999, side + " upper flex beam is not solid through its 1.2 mm gauge thickness");
+    assert.ok(probes.lower_pad_fill_ratio >= 0.999999, side + " lower pad tip is missing geometry");
+    assert.ok(probes.upper_pad_fill_ratio >= 0.999999, side + " upper pad tip is missing geometry");
+    assert.equal(probes.lower_relief_void_overlap_mm3, 0, side + " lower relief is not open");
+    assert.equal(probes.upper_relief_void_overlap_mm3, 0, side + " upper relief is not open");
+    assert.equal(probes.center_gap_overlap_mm3, 0, side + " relaxed PCB center gap is obstructed");
+  }
+  assert.equal(report.geometric_feature_probes.depth_stop_tooth_mesh.top_vertex_count, 4);
+  assert.ok(report.geometric_feature_probes.depth_stop_tooth_mesh.tangential_width_mm >= 1.2);
+  assert.ok(report.geometric_feature_probes.depth_stop_tooth_mesh.radial_length_mm >= 1.2);
+  assert.ok(report.geometric_feature_probes.depth_stop_tooth_mesh.height_above_plate_mm >= 1.2);
+  for (const [part, scan] of Object.entries(report.horizontal_downfaces)) {
+    assert.equal(scan.unsupported_horizontal_downface_triangles, 0, part + " has unsupported horizontal downfaces");
+    assert.equal(scan.unsupported_horizontal_downface_area_mm2, 0, part + " has unsupported horizontal downface area");
   }
 });
 
@@ -260,24 +313,32 @@ test("companion model exposes correct geometry and an exact 30 second demo plan"
   assert.equal(model.clampWidth(140), 100);
   assert.deepEqual(JSON.parse(JSON.stringify(model.layoutForWidth(20))), {
     width: 20,
-    leftInner: 80,
-    rightInner: 100,
-    leftOuter: 48,
-    rightOuter: 132,
-    leftPivot: 68,
-    rightPivot: 112
+    jawSpacing: 14,
+    insertionDepth: 3,
+    boardLeft: 80,
+    boardRight: 100,
+    leftInner: 83,
+    rightInner: 97,
+    leftOuter: 51,
+    rightOuter: 129,
+    leftPivot: 71,
+    rightPivot: 109
   });
   assert.deepEqual(JSON.parse(JSON.stringify(model.layoutForWidth(100))), {
     width: 100,
-    leftInner: 40,
-    rightInner: 140,
-    leftOuter: 8,
-    rightOuter: 172,
-    leftPivot: 28,
-    rightPivot: 152
+    jawSpacing: 94,
+    insertionDepth: 3,
+    boardLeft: 40,
+    boardRight: 140,
+    leftInner: 43,
+    rightInner: 137,
+    leftOuter: 11,
+    rightOuter: 169,
+    leftPivot: 31,
+    rightPivot: 149
   });
   assert.equal(model.channelForAwg(18).halfWidth, 0.72);
-  assert.equal(model.channelForAwg(26).depth, 0.48);
+  assert.equal(model.channelForAwg(26).depth, 0.6);
   const frames = model.demoPlan();
   assert.equal(frames.length, 6);
   assert.ok(frames.every((frame) => frame.t >= 0 && frame.t < 30));
@@ -285,7 +346,8 @@ test("companion model exposes correct geometry and an exact 30 second demo plan"
   assert.ok(frames.some((frame) => frame.width === 100));
   assert.deepEqual([...new Set(frames.map((frame) => frame.awg))], [18, 20, 22, 24, 26]);
   const proof = model.buildProofText({ width: 60, awg: 22, locked: false });
-  assert.match(proof, /60 mm jaw spacing/);
+  assert.match(proof, /60 mm physical PCB width gives 54\.0 mm jaw spacing/);
+  assert.match(proof, /Each board edge inserts 3\.0 mm/);
   assert.match(proof, /not a printed-part result/);
 });
 
@@ -315,7 +377,7 @@ test("documentation is honest, ASCII only, private, and keeps dollar amounts in 
   assert.ok(!/print test passed|printed and tested|verified on my printer|measured printed accuracy/i.test(readme + pack));
   const textFiles = [
     "README.md", "MAKERWORLD_UPLOAD_PACK.md", "PRODUCT.md", "index.html", "styles.css", "app.js",
-    "package.json", "tests/verify_soldergrip.mjs", "cad/generate_soldergrip.py", "cad/render_cad.py", "cad/annotate_cad_renders.py", "cad/dimensions.json"
+    "package.json", "tests/verify_soldergrip.mjs", "cad/generate_soldergrip.py", "cad/check_soldergrip_motion.py", "cad/render_cad.py", "cad/annotate_cad_renders.py", "cad/dimensions.json"
   ];
   for (const file of textFiles) {
     const text = readText(file);

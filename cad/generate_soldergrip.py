@@ -55,61 +55,77 @@ SPINE_TOP_Z = 14.0
 # Carriage dimensions. The canonical carriage is the right-hand carriage: its
 # inner PCB face is x=0 and the carriage body extends in +x, away from the PCB.
 CARRIAGE_LENGTH = 32.0
-JAW_HEAD_X_DEPTH = 9.0
-JAW_HEAD_Y0 = 28.0
-JAW_HEAD_Y1 = 36.0
+JAW_HEAD_X_DEPTH = 15.0
+JAW_HEAD_Y0 = 26.0
+JAW_HEAD_Y1 = 38.0
 JAW_HEAD_BOTTOM_Z = 13.8
 JAW_HEAD_TOP_Z = 28.0
 PIVOT_X = 12.0
 PIVOT_Y = RAIL_CENTER_Y
-PIVOT_PEDESTAL_RADIUS = 3.9
-PIVOT_POST_RADIUS = 2.5
+PIVOT_POST_RADIUS = 2.8
 PIVOT_POST_TOP_Z = 33.5
 
 # PCB edge-grip channel. It is a vertical, open-topped compliant channel for
 # a vertical PCB edge. Dimensions are in the horizontal X/Y cross-section.
 PCB_NOMINAL_THICKNESS = 1.6
-PCB_CHANNEL_WIDTH = 1.8
+PCB_CHANNEL_WIDTH = 4.3
 PCB_CHANNEL_DEPTH = 6.0
 PCB_PAD_GAP_RELAXED = 1.5
 PCB_PAD_PRELOAD_TOTAL = round(PCB_NOMINAL_THICKNESS - PCB_PAD_GAP_RELAXED, 6)
-FLEX_RELIEF_WIDTH = 0.7
-FLEX_BEAM_THICKNESS = 0.45
-FLEX_RELIEF_DEPTH = 6.8
+FLEX_RELIEF_WIDTH = 1.2
+FLEX_BEAM_THICKNESS = 1.2
+FLEX_RELIEF_DEPTH = 7.2
 GRIP_BOTTOM_Z = 15.0
 
-# Horizontal cam lever. It drops over the integral vertical pivot post. The
-# eccentric circular cam is part of the same flat lever plate.
+# Horizontal depth-stop lever. It drops over the integral vertical pivot post.
+# The plate is one convex printed outline with a 10 mm pivot boss, avoiding the
+# thin boolean slivers produced by the former overlapping eccentric circles.
 LEVER_THICKNESS = 3.2
 LEVER_USE_TRANSLATION_Z = 31.5
 LEVER_BOTTOM_Z_USE = LEVER_USE_TRANSLATION_Z - LEVER_THICKNESS
-LEVER_HOLE_RADIUS = 2.7
+LEVER_HOLE_RADIUS = 3.0
 LEVER_HOLE_DIAMETER = LEVER_HOLE_RADIUS * 2.0
 LEVER_POST_RADIAL_CLEARANCE = LEVER_HOLE_RADIUS - PIVOT_POST_RADIUS
-CAM_DISK_RADIUS = 9.8
-CAM_DISK_ECCENTRICITY = 2.2
-CAM_HUB_RADIUS = 5.5
-CAM_MIN_INWARD_RADIUS = CAM_HUB_RADIUS
-CAM_MAX_INWARD_RADIUS_LOCKED = CAM_DISK_RADIUS + CAM_DISK_ECCENTRICITY
+LEVER_PIVOT_BOSS_RADIUS = 10.0
 HANDLE_END_X = 42.0
 HANDLE_HALF_WIDTH = 4.0
 
+# Blocky depth-stop tooth. It is short in use, at least 1.2 mm in every
+# horizontal dimension, and its inner stop plane is exactly 3 mm inside the
+# PCB channel at the engaged quarter-turn pose.
+TOOTH_HALF_WIDTH = 0.7
+TOOTH_INNER_RADIUS = 6.0
+TOOTH_OUTER_RADIUS = 9.0
+TOOTH_PRINT_TOP_Z = 7.0
+TOOTH_USE_TIP_Z = LEVER_USE_TRANSLATION_Z - TOOTH_PRINT_TOP_Z
+
 # Nominal assembly pose. The shown board width is 60 mm centered on the rail.
 NOMINAL_PCB_WIDTH = 60.0
-NOMINAL_CENTER_X = RAIL_LENGTH / 2.0
-LEFT_INNER_FACE_X = NOMINAL_CENTER_X - NOMINAL_PCB_WIDTH / 2.0
-RIGHT_INNER_FACE_X = NOMINAL_CENTER_X + NOMINAL_PCB_WIDTH / 2.0
+PCB_EDGE_INSERTION_DEPTH = 3.0
 MIN_PCB_WIDTH = 20.0
 MAX_PCB_WIDTH = 100.0
+NOMINAL_CENTER_X = RAIL_LENGTH / 2.0
+
+def jaw_spacing_for_pcb_width(width):
+    return float(width) - 2.0 * PCB_EDGE_INSERTION_DEPTH
+
+
+def inner_faces_for_pcb_width(width):
+    spacing = jaw_spacing_for_pcb_width(width)
+    return NOMINAL_CENTER_X - spacing / 2.0, NOMINAL_CENTER_X + spacing / 2.0
+
+
+NOMINAL_JAW_SPACING = jaw_spacing_for_pcb_width(NOMINAL_PCB_WIDTH)
+LEFT_INNER_FACE_X, RIGHT_INNER_FACE_X = inner_faces_for_pcb_width(NOMINAL_PCB_WIDTH)
 
 # Wire tinning channels. Width and depth are design geometry, not measured
 # print results. Diameters are common solid-conductor AWG reference values.
 WIRE_CHANNELS = [
     {"awg": 18, "wire_diameter": 1.024, "x": 9.0, "half_width": 0.72, "depth": 0.86},
     {"awg": 20, "wire_diameter": 0.812, "x": 15.0, "half_width": 0.62, "depth": 0.74},
-    {"awg": 22, "wire_diameter": 0.644, "x": 21.0, "half_width": 0.53, "depth": 0.64},
-    {"awg": 24, "wire_diameter": 0.511, "x": 27.0, "half_width": 0.45, "depth": 0.55},
-    {"awg": 26, "wire_diameter": 0.405, "x": 33.0, "half_width": 0.38, "depth": 0.48},
+    {"awg": 22, "wire_diameter": 0.644, "x": 21.0, "half_width": 0.6, "depth": 0.64},
+    {"awg": 24, "wire_diameter": 0.511, "x": 27.0, "half_width": 0.6, "depth": 0.6},
+    {"awg": 26, "wire_diameter": 0.405, "x": 33.0, "half_width": 0.6, "depth": 0.6},
 ]
 WIRE_CHANNEL_Y0 = -0.2
 WIRE_CHANNEL_Y1 = 18.5
@@ -271,60 +287,11 @@ def wire_channel_cutter(channel):
     return extrude_xz(profile, WIRE_CHANNEL_Y0, WIRE_CHANNEL_Y1, "AWG " + str(channel["awg"]) + " V groove cutter")
 
 
-def seven_segment_boxes_digit(digit, x0, y0, width=2.2, height=4.0, thick=0.42, z0=7.14, z1=7.9):
-    segments = {
-        "0": "abcefg",
-        "1": "cg",
-        "2": "acdef",
-        "3": "acdfg",
-        "4": "bcfg",
-        "5": "abdfg",
-        "6": "abdefg",
-        "7": "acg",
-        "8": "abcdefg",
-        "9": "abcdfg",
-    }
-    x1 = x0 + width
-    y1 = y0 + height
-    ym = y0 + height / 2.0 - thick / 2.0
-    horizontal = {
-        "a": (x0, y1 - thick),
-        "d": (x0, y0),
-        "f": (x0, ym),
-    }
-    vertical = {
-        "b": (x0, ym + thick),
-        "c": (x1 - thick, ym + thick),
-        "e": (x0, y0),
-        "g": (x1 - thick, y0),
-    }
-    cutters = []
-    for name in segments[str(digit)]:
-        if name in horizontal:
-            lower = horizontal[name]
-            cutters.append(box_at((width, thick, z1 - z0), (lower[0], lower[1], z0)))
-        else:
-            lower = vertical[name]
-            cutters.append(box_at((thick, height / 2.0 - thick, z1 - z0), (lower[0], lower[1], z0)))
-    return cutters
-
-
-def wire_label_cutters():
-    cutters = []
-    for channel in WIRE_CHANNELS:
-        label = str(channel["awg"])
-        total_width = 2.2 * len(label) + 0.5 * (len(label) - 1)
-        x_start = channel["x"] - total_width / 2.0
-        for index, digit in enumerate(label):
-            cutters.extend(seven_segment_boxes_digit(digit, x_start + index * 2.7, 20.4))
-    return cutters
-
-
 def build_rail():
     base = extrude_xy(rail_outline(), 0.0, RAIL_THICKNESS, "weighted-profile base rail")
     cutters = [dovetail_groove_cutter()]
     cutters.extend(wire_channel_cutter(channel) for channel in WIRE_CHANNELS)
-    cutters.extend(wire_label_cutters())
+    # Gauge order is documented rather than engraved: the old 0.42 mm digit strokes were sub-nozzle features.
     return subtract_all(base, cutters, "SolderGrip rail base")
 
 
@@ -348,7 +315,7 @@ def foot_profile_yz():
 def pcb_grip_channel_points():
     yc = RAIL_CENTER_Y
     narrow_half = PCB_CHANNEL_WIDTH / 2.0
-    lead_half = 1.4
+    lead_half = narrow_half + 0.8
     return [
         (-0.15, yc - lead_half),
         (1.2, yc - narrow_half),
@@ -358,6 +325,7 @@ def pcb_grip_channel_points():
         (1.2, yc + narrow_half),
         (-0.15, yc + lead_half),
     ]
+
 
 
 def relief_slot_boxes():
@@ -381,9 +349,9 @@ def finger_pad_solids():
     lower_inner = RAIL_CENTER_Y - PCB_CHANNEL_WIDTH / 2.0
     upper_inner = RAIL_CENTER_Y + PCB_CHANNEL_WIDTH / 2.0
     pad_protrusion = (PCB_CHANNEL_WIDTH - PCB_PAD_GAP_RELAXED) / 2.0
-    pad_overlap = 0.06
-    z0 = GRIP_BOTTOM_Z + 1.0
-    z1 = JAW_HEAD_TOP_Z - 0.8
+    pad_overlap = 0.5
+    z0 = GRIP_BOTTOM_Z
+    z1 = TOOTH_USE_TIP_Z - 0.7
     return [
         box_at(
             (4.4, pad_protrusion + pad_overlap, z1 - z0),
@@ -394,6 +362,37 @@ def finger_pad_solids():
             (0.55, upper_inner - pad_protrusion, z0),
         ),
     ]
+
+
+
+def convex_hull_points(points):
+    unique_points = sorted(set((round(x, 9), round(y, 9)) for x, y in points))
+
+    def turn(origin, first, second):
+        return (first[0] - origin[0]) * (second[1] - origin[1]) - (first[1] - origin[1]) * (second[0] - origin[0])
+
+    lower = []
+    for point in unique_points:
+        while len(lower) >= 2 and turn(lower[-2], lower[-1], point) <= 1e-10:
+            lower.pop()
+        lower.append(point)
+    upper = []
+    for point in reversed(unique_points):
+        while len(upper) >= 2 and turn(upper[-2], upper[-1], point) <= 1e-10:
+            upper.pop()
+        upper.append(point)
+    return lower[:-1] + upper[:-1]
+
+
+def lever_plate_outline():
+    disk = [
+        (
+            LEVER_PIVOT_BOSS_RADIUS * math.cos(2.0 * math.pi * index / 32.0),
+            LEVER_PIVOT_BOSS_RADIUS * math.sin(2.0 * math.pi * index / 32.0),
+        )
+        for index in range(32)
+    ]
+    return convex_hull_points(disk + capsule_handle_polygon())
 
 
 def capsule_handle_polygon():
@@ -407,21 +406,69 @@ def capsule_handle_polygon():
     return points
 
 
-def build_right_jaw():
+def head_profile_yz():
+    yc = RAIL_CENTER_Y
+    full_half = (JAW_HEAD_Y1 - JAW_HEAD_Y0) / 2.0
+    spine_half = FOOT_NECK_HALF_WIDTH
+    chamfer = full_half - spine_half
+    z_shoulder = JAW_HEAD_BOTTOM_Z + chamfer
+    return [
+        (yc - spine_half, JAW_HEAD_BOTTOM_Z),
+        (yc + spine_half, JAW_HEAD_BOTTOM_Z),
+        (yc + full_half, z_shoulder),
+        (yc + full_half, JAW_HEAD_TOP_Z),
+        (yc - full_half, JAW_HEAD_TOP_Z),
+        (yc - full_half, z_shoulder),
+    ]
+
+
+def locking_tooth_print_solid(clearance=0.0):
+    half_width = TOOTH_HALF_WIDTH + clearance
+    inner = TOOTH_INNER_RADIUS - clearance
+    outer = TOOTH_OUTER_RADIUS + clearance
+    footprint = [
+        (-half_width, inner),
+        (half_width, inner),
+        (half_width, outer),
+        (-half_width, outer),
+    ]
+    return extrude_xy(
+        footprint,
+        LEVER_THICKNESS,
+        TOOTH_PRINT_TOP_Z,
+        "locking tooth print prism",
+    )
+
+
+def depth_stop_sweep_cutter(center_x, start_degrees, end_degrees, label):
+    # Exact conservative annular-sector sweep of the rectangular tooth. The
+    # angular padding covers the tooth width at the inner radius, so this is a
+    # continuous sweep rather than a union of sampled positions.
+    clearance = 0.35
+    inner = TOOTH_INNER_RADIUS - clearance
+    outer = TOOTH_OUTER_RADIUS + clearance
+    half_width = TOOTH_HALF_WIDTH + clearance
+    angular_pad = math.degrees(math.atan2(half_width, inner))
+    start_angle = math.radians(start_degrees - angular_pad)
+    end_angle = math.radians(end_degrees + angular_pad)
+    segments = 24
+    points = []
+    for index in range(segments + 1):
+        angle = start_angle + (end_angle - start_angle) * index / segments
+        points.append((center_x + outer * math.cos(angle), RAIL_CENTER_Y + outer * math.sin(angle)))
+    for index in range(segments, -1, -1):
+        angle = start_angle + (end_angle - start_angle) * index / segments
+        points.append((center_x + inner * math.cos(angle), RAIL_CENTER_Y + inner * math.sin(angle)))
+    return extrude_xy(
+        points,
+        TOOTH_USE_TIP_Z - 0.1,
+        LEVER_USE_TRANSLATION_Z + 0.4,
+        label,
+    )
+
+def build_jaw_base():
     foot = extrude_yz(foot_profile_yz(), 0.0, CARRIAGE_LENGTH, "sliding dovetail foot and spine")
-    head = box_at(
-        (JAW_HEAD_X_DEPTH, JAW_HEAD_Y1 - JAW_HEAD_Y0, JAW_HEAD_TOP_Z - JAW_HEAD_BOTTOM_Z),
-        (0.0, JAW_HEAD_Y0, JAW_HEAD_BOTTOM_Z),
-    )
-    pedestal = cylinder_z(
-        PIVOT_PEDESTAL_RADIUS,
-        PIVOT_PEDESTAL_RADIUS,
-        SPINE_TOP_Z - 0.5,
-        JAW_HEAD_TOP_Z + 0.1,
-        ANGLE_COUNT,
-        PIVOT_X,
-        PIVOT_Y,
-    )
+    head = extrude_yz(head_profile_yz(), 0.0, JAW_HEAD_X_DEPTH, "chamfered jaw head")
     post = cylinder_z(
         PIVOT_POST_RADIUS,
         PIVOT_POST_RADIUS,
@@ -431,7 +478,7 @@ def build_right_jaw():
         PIVOT_X,
         PIVOT_Y,
     )
-    body = add_all([foot, head, pedestal, post], "right sliding jaw carriage")
+    body = add_all([foot, head, post], "right sliding jaw carriage")
 
     grip_cutter = extrude_xy(
         pcb_grip_channel_points(),
@@ -441,42 +488,34 @@ def build_right_jaw():
     )
     cutters = [grip_cutter] + relief_slot_boxes()
     body = subtract_all(body, cutters, "right jaw carriage with compliant relief slots")
-    body = add_all([body] + finger_pad_solids(), "right jaw carriage with compliant finger pads")
+    body = add_all([body] + finger_pad_solids(), "jaw carriage with compliant finger pads")
     return body
 
 
-def build_left_jaw(right_jaw):
-    return check_solid(right_jaw.mirror((1.0, 0.0, 0.0)), "left sliding jaw carriage")
+def build_right_jaw():
+    body = build_jaw_base()
+    cutter = depth_stop_sweep_cutter(PIVOT_X, -180.0, -90.0, "right continuous swept depth-stop clearance cutter")
+    return subtract_all(body, [cutter], "right jaw carriage with swept depth-stop clearance")
+
+
+def build_left_jaw():
+    body = check_solid(build_jaw_base().mirror((1.0, 0.0, 0.0)), "mirrored left jaw carriage base")
+    cutter = depth_stop_sweep_cutter(-PIVOT_X, 0.0, 90.0, "left continuous swept depth-stop clearance cutter")
+    return subtract_all(body, [cutter], "left jaw carriage with swept depth-stop clearance")
 
 
 def build_cam_lever():
     z0 = 0.0
     z1 = LEVER_THICKNESS
-    hub = cylinder_z(CAM_HUB_RADIUS, CAM_HUB_RADIUS, z0, z1, ANGLE_COUNT, 0.0, 0.0)
-    eccentric = cylinder_z(CAM_DISK_RADIUS, CAM_DISK_RADIUS, z0, z1, ANGLE_COUNT, CAM_DISK_ECCENTRICITY, 0.0)
-    handle = extrude_xy(capsule_handle_polygon(), z0, z1, "cam thumb handle")
-    lever = add_all([hub, eccentric, handle], "horizontal eccentric cam lever blank")
+    lever = extrude_xy(lever_plate_outline(), z0, z1, "convex depth-stop lever plate")
 
-    hole = cylinder_z(LEVER_HOLE_RADIUS, LEVER_HOLE_RADIUS, -0.2, z1 + 0.4, ANGLE_COUNT, 0.0, 0.0)
+    hole = cylinder_z(LEVER_HOLE_RADIUS, LEVER_HOLE_RADIUS, -0.2, z1 + 0.4, 32, 0.0, 0.0)
     grip_slot_cutters = [
-        box_at((1.2, 5.8, z1 + 0.4), (x - 0.6, -2.9, -0.2))
+        box_at((1.6, 5.8, z1 + 0.4), (x - 0.8, -2.9, -0.2))
         for x in (31.0, 34.2, 37.4)
     ]
-    lever = subtract_all(lever, [hole] + grip_slot_cutters, "cam lever pivot bore and thumb grip slots")
-
-    # The locking tooth prints upward as a small vertical prism. The lever is
-    # flipped during assembly, so this tooth points down into the open mouth of
-    # the PCB edge-grip channel when the lever is rotated to the engaged position.
-    tooth_footprint = [
-        (-0.625, 7.0),
-        (0.625, 7.0),
-        (0.625, 8.7),
-        (0.325, 9.0),
-        (-0.325, 9.0),
-        (-0.625, 8.7),
-    ]
-    tooth = extrude_xy(tooth_footprint, z1 - 0.2, 15.0, "downward locking tooth in print orientation")
-    lever = add_all([lever, tooth], "cam lever with integral PCB locking tooth")
+    lever = subtract_all(lever, [hole] + grip_slot_cutters, "depth-stop lever pivot bore and thumb grip slots")
+    lever = add_all([lever, locking_tooth_print_solid(0.0)], "depth-stop lever with integral PCB stop tooth")
     return lever
 
 
@@ -800,7 +839,7 @@ def main():
 
     rail = build_rail()
     right_jaw = build_right_jaw()
-    left_jaw = build_left_jaw(right_jaw)
+    left_jaw = build_left_jaw()
     lever = build_cam_lever()
 
     # Print-oriented STL files. Jaw carriages keep their functional upright
@@ -858,9 +897,9 @@ def main():
     if bad_interference:
         raise RuntimeError("nominal assembly interference detected: " + repr(bad_interference))
 
-    # Adversarial range audit. The depth-stop teeth use a true quarter-turn
-    # motion, with handles pointing outward in the disengaged pose and the
-    # teeth moving tangentially clear of the jaw before entering the channels.
+    # Adversarial range audit. The depth-stop teeth use mirrored true
+    # quarter-turn motions: the right lever runs 180 to 90 degrees and the left
+    # lever runs 180 to 270 degrees, so both teeth enter toward their channels.
     # Check endpoints and the midpoint rather than trusting the nominal pose.
     motion_audit = {}
     motion_angle_sets = {
@@ -869,8 +908,7 @@ def main():
         "engaged": (90.0, -90.0),
     }
     for width in (MIN_PCB_WIDTH, NOMINAL_PCB_WIDTH, MAX_PCB_WIDTH):
-        width_left_inner = NOMINAL_CENTER_X - width / 2.0
-        width_right_inner = NOMINAL_CENTER_X + width / 2.0
+        width_left_inner, width_right_inner = inner_faces_for_pcb_width(width)
         width_left_jaw = left_jaw.translate((width_left_inner, 0.0, 0.0))
         width_right_jaw = right_jaw.translate((width_right_inner, 0.0, 0.0))
         for pose, (right_angle, left_angle) in motion_angle_sets.items():
@@ -904,9 +942,9 @@ def main():
         # The documented workflow engages the depth stops before inserting the
         # PCB. Probe the seated nominal board: its end planes are exactly 3 mm
         # into each 6 mm channel, touching but not overlapping the stop teeth.
-        seated_depth = 3.0
+        seated_depth = PCB_EDGE_INSERTION_DEPTH
         pcb_probe = box_at(
-            (width + 2.0 * seated_depth, PCB_NOMINAL_THICKNESS, JAW_HEAD_TOP_Z - GRIP_BOTTOM_Z),
+            (width, PCB_NOMINAL_THICKNESS, JAW_HEAD_TOP_Z - GRIP_BOTTOM_Z),
             (width_left_inner - seated_depth, RAIL_CENTER_Y - PCB_NOMINAL_THICKNESS / 2.0, GRIP_BOTTOM_Z),
         )
         pcb_clearance = {}
@@ -944,8 +982,8 @@ def main():
             "circular_segments": ANGLE_COUNT,
         },
         "contest": {
-            "name": "4th MakerWorld Jigs Contest",
-            "prize_context": "Bambu Lab H2S prize pool context is documented in the upload pack",
+            "name": "Jigs Design Challenge",
+            "prize_context": "Bambu Lab H2S Best Overall prize context is documented in the upload pack",
             "closes": "2027-01-11",
         },
         "rail_base": {
@@ -972,7 +1010,10 @@ def main():
             "sliding_clearance_per_side": DOVETAIL_CLEARANCE_PER_SIDE,
             "vertical_floor_clearance": DOVETAIL_VERTICAL_CLEARANCE,
             "pcb_width_range": [MIN_PCB_WIDTH, MAX_PCB_WIDTH],
+            "pcb_edge_insertion_depth_per_side": PCB_EDGE_INSERTION_DEPTH,
+            "jaw_spacing_range": [jaw_spacing_for_pcb_width(MIN_PCB_WIDTH), jaw_spacing_for_pcb_width(MAX_PCB_WIDTH)],
             "nominal_pcb_width_in_assembly": NOMINAL_PCB_WIDTH,
+            "nominal_jaw_spacing_in_assembly": NOMINAL_JAW_SPACING,
             "grip": {
                 "pcb_nominal_thickness": PCB_NOMINAL_THICKNESS,
                 "open_channel_width": PCB_CHANNEL_WIDTH,
@@ -982,13 +1023,14 @@ def main():
                 "flex_beam_thickness": FLEX_BEAM_THICKNESS,
                 "flex_beam_free_length": FLEX_RELIEF_DEPTH,
                 "grip_z_range": [GRIP_BOTTOM_Z, JAW_HEAD_TOP_Z],
+                "pad_z_range": [GRIP_BOTTOM_Z, round(TOOTH_USE_TIP_Z - 0.7, 6)],
                 "construction": "two opposed vertical flexural fingers per jaw, formed by open vertical relief slots",
             },
             "integral_pivot_post": {
                 "center_x_from_inner_face": PIVOT_X,
                 "post_radius": PIVOT_POST_RADIUS,
                 "post_top_z": PIVOT_POST_TOP_Z,
-                "retention": "horizontal cam lever drops over the post and is gravity retained during normal bench use",
+                "retention": "horizontal depth-stop lever drops over the post and is gravity retained during normal bench use",
             },
         },
         "cam_levers": {
@@ -996,19 +1038,16 @@ def main():
             "thickness": LEVER_THICKNESS,
             "pivot_hole_diameter": LEVER_HOLE_DIAMETER,
             "pivot_post_diametral_clearance": round(2.0 * LEVER_POST_RADIAL_CLEARANCE, 6),
-            "hub_radius": CAM_HUB_RADIUS,
-            "eccentric_disk_radius": CAM_DISK_RADIUS,
-            "eccentricity": CAM_DISK_ECCENTRICITY,
-            "round_plate_minimum_inward_radius": CAM_MIN_INWARD_RADIUS,
-            "round_plate_maximum_inward_radius": CAM_MAX_INWARD_RADIUS_LOCKED,
-            "locking_tooth": {
+            "pivot_boss_radius": LEVER_PIVOT_BOSS_RADIUS,
+            "plate_plan_form": "single convex printed outline with an integral pivot boss and thumb handle; no overlapping eccentric-cam union",
+            "depth_stop_tooth": {
                 "print_orientation": "tooth protrudes upward while the large lever face prints flat on z = 0",
                 "use_orientation": "lever is flipped over during assembly so the tooth points downward",
-                "free_length_in_use": 9.0,
-                "plan_form": "2.0 mm long x 1.25 mm wide chamfered vertical tooth",
-                "action": "in the disengaged pose the tooth is swung tangentially clear; a quarter turn places it 3 to 5 mm inside the PCB edge-grip channel as a repeatable insertion-depth stop, not a board lock",
+                "free_length_in_use": round(LEVER_BOTTOM_Z_USE - TOOTH_USE_TIP_Z, 6),
+                "plan_form": "3.0 mm radial x 1.4 mm tangential rectangular vertical tooth",
+                "action": "in the disengaged pose the tooth is swung tangentially clear; a quarter turn places its inner stop plane exactly 3 mm inside the PCB edge-grip channel as a repeatable insertion-depth stop, not a board lock",
             },
-            "motion_note": "the flat lever rotates about the vertical printed post through a true 90-degree quarter turn; it is an insertion-depth stop only and does not positively lock or clamp the PCB",
+            "motion_note": "the flat depth-stop lever rotates about the vertical printed post through a true 90-degree quarter turn; it is an insertion-depth stop only and does not positively lock or clamp the PCB",
         },
         "depth_stop_motion_range_audit": {
             "widths_mm": [MIN_PCB_WIDTH, NOMINAL_PCB_WIDTH, MAX_PCB_WIDTH],
@@ -1016,7 +1055,27 @@ def main():
             "midswing_angles_deg": {"right": 135.0, "left": -45.0},
             "engaged_angles_deg": {"right": 90.0, "left": -90.0},
             "boolean_interference_mm3": motion_audit,
-            "summary": "0.0 mm3 rigid-part overlap at 20, 60, and 100 mm in disengaged, midswing, and engaged quarter-turn poses; seated-PCB probes also report 0.0 mm3 overlap",
+            "summary": "0.0 mm3 rigid-part overlap at 20, 60, and 100 mm physical PCB widths in disengaged, midswing, and engaged quarter-turn poses; seated-PCB probes also report 0.0 mm3 overlap",
+        },
+        "continuous_motion_sweep_validation": {
+            "independent_probe": "cad/check_soldergrip_motion.py",
+            "method": "rigid-body boolean intersection at 1 degree steps through each documented quarter turn, at 20, 60, and 100 mm physical PCB widths",
+            "positions_per_width": 91,
+            "positions_total": 273,
+            "required_maximum_interference_mm3": 0.0,
+        },
+        "minimum_feature_gate": {
+            "minimum_required_dimension_mm": 1.2,
+            "flex_beam_thickness_mm": FLEX_BEAM_THICKNESS,
+            "flex_relief_width_mm": FLEX_RELIEF_WIDTH,
+            "pad_protrusion_into_channel_mm": round((PCB_CHANNEL_WIDTH - PCB_PAD_GAP_RELAXED) / 2.0, 6),
+            "tooth_tangential_width_mm": 2.0 * TOOTH_HALF_WIDTH,
+            "tooth_radial_length_mm": TOOTH_OUTER_RADIUS - TOOTH_INNER_RADIUS,
+            "minimum_wire_groove_opening_width_mm": 2.0 * min(channel["half_width"] for channel in WIRE_CHANNELS),
+        },
+        "zero_support_geometry_scan": {
+            "method": "the independent probe scans exported print-orientation meshes for exactly horizontal downward triangles above each part's bed plane",
+            "required_unsupported_horizontal_downface_area_mm2": 0.0,
         },
         "nominal_assembly": {
             "pcb_width": NOMINAL_PCB_WIDTH,
@@ -1031,7 +1090,7 @@ def main():
         },
         "tolerances": {
             "dovetail_clearance_note": "0.275 mm per side and 0.25 mm floor lift are nominal CAD allowances, not measured print results",
-            "pcb_grip_note": "the relaxed pad gap is 1.5 mm for a nominal 1.6 mm PCB, giving 0.1 mm total designed preload shared by two compliant fingers",
+            "pcb_grip_note": "the relaxed pad gap is 1.5 mm for a nominal 1.6 mm PCB, giving 0.1 mm total designed preload shared by two compliant fingers; beams, pads, and the depth-stop tooth are all at least 1.2 mm in their governing horizontal dimensions",
             "fit_warning": "FDM shrinkage, seam placement, and first-layer calibration can consume these allowances; print and measure before use",
         },
         "print_settings": {
@@ -1042,7 +1101,7 @@ def main():
             "infill": "30% gyroid",
             "supports": "none",
             "brim": "3 mm brim recommended for the tall jaw carriages on a first print",
-            "orientation": "rail flat on its bottom face; jaw carriages upright on the dovetail foot bottoms; cam levers flat on their large faces with locking teeth upward",
+            "orientation": "rail flat on its bottom face; jaw carriages upright on the dovetail foot bottoms; depth-stop levers flat on their large faces with stop teeth upward",
         },
         "zero_support_build_plate": plate_metadata(plate_objects),
         "mesh_stats": stats,

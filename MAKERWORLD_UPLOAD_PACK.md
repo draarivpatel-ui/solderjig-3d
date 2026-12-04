@@ -8,7 +8,7 @@ SolderGrip 3D Print-Flat Zero-Hardware PCB and Wire Soldering Jig
 
 ## Short description
 
-A print-flat soldering jig concept with a weighted-profile slotted base rail, sliding dovetail jaw carriages, compliant PCB edge-grip fingers, printed depth-stop thumb levers, and five V-groove wire-tinning channels. The nominal design adjusts for PCBs from 20 mm to 100 mm wide and uses no screws, springs, magnets, or other hardware.
+A print-flat soldering jig concept with a weighted-profile slotted base rail, sliding dovetail jaw carriages, compliant PCB edge-grip fingers, printed depth-stop thumb levers, and five V-groove wire-tinning channels. The nominal design adjusts for physical PCBs from 20 mm to 100 mm wide. Jaw spacing is separately derived as the selected board width minus 6 mm because each edge inserts 3 mm. It uses no screws, springs, magnets, or other hardware.
 
 ## Required real print photographs
 
@@ -20,11 +20,11 @@ A print-flat soldering jig concept with a weighted-profile slotted base rail, sl
 
 ## Contest entry draft
 
-I designed SolderGrip 3D as a compact soldering helper that is fully printable and uses no separate hardware. The base rail carries one sliding dovetail track. Two jaw carriages move along that track to fit narrow or wide PCBs. Each carriage uses thin printed flex fingers and a shallow edge channel to hold the side of a nominal 1.6 mm PCB. Separate printed depth-stop levers rotate on printed pivot posts through a true quarter turn. Their teeth provide repeatable 3 mm edge-insertion stops; they do not lock or clamp the board.
+I designed SolderGrip 3D as a compact soldering helper that is fully printable and uses no separate hardware. The base rail carries one sliding dovetail track. Two jaw carriages move along that track to fit narrow or wide PCBs. Each carriage uses printed flex fingers and a 4.3 mm wide edge channel to hold the side of a nominal 1.6 mm thick PCB. The governing flexural beam, pad, relief, and depth-stop tooth dimensions are at least 1.2 mm in the CAD model rather than sub-nozzle hairs. Separate printed depth-stop levers rotate on printed pivot posts through true quarter turns. Their teeth provide repeatable 3 mm edge-insertion stops; they do not lock or clamp the board.
 
 The rail also includes five V-shaped wire alignment channels for 18, 20, 22, 24, and 26 AWG solid wire. The grooves are sized so the wire remains accessible to a soldering iron rather than being buried in plastic.
 
-All parts are arranged flat on the build plate. The supplied STL orientations have their minimum z at the bed plane and are designed for zero supports. The jaw carriages are tall narrow parts, so good bed adhesion matters. A brim may help on some printers.
+All parts are arranged in their supplied bed orientations on the build plate. The supplied STL orientations have their minimum z at the bed plane. The geometry scan finds no horizontal downward triangles above the bed plane in any supplied print orientation, so the parts are designed for zero supports. The jaw carriages are tall narrow parts, so good bed adhesion matters. A brim may help on some printers.
 
 ## Print settings draft
 
@@ -41,9 +41,9 @@ These are starting settings only. I am not claiming measured print performance. 
 
 - Slide the left and right jaw carriages into the rail dovetail.
 - Drop one depth-stop lever over each printed pivot post.
-- Set the jaw spacing for the PCB.
+- Set the jaw spacing 6 mm narrower than the physical PCB width, matching the nominal 3 mm edge insertion depth.
 - Quarter-turn both levers so their teeth enter the edge channels before insertion.
-- Insert the PCB edges until they seat at the nominal 3 mm stop planes.
+- Insert the PCB edges until they seat at the nominal 3 mm stop planes. For any other insertion depth, recalculate the jaw spacing before moving the carriages.
 - Use the wire grooves only for alignment and short-duration tinning access.
 
 ## Safety note draft
@@ -52,12 +52,16 @@ This is a plastic alignment jig, not heatproof soldering equipment. Never rest a
 
 ## Honesty note draft
 
-The CAD design is generated and checked as watertight geometry with zero nominal rigid-body overlap at the reference assembly pose. Physical fit depends on printer calibration and material behavior. I will update this entry only after printing and inspecting the parts.
+The CAD design is generated and checked as watertight geometry with zero nominal rigid-body overlap at the reference assembly pose. A separate sweep checks both depth stops in 1 degree steps through their documented quarter turns at 20, 60, and 100 mm physical PCB widths and reports exactly 0.0 mm3 collision in CAD. The same probe verifies the 3 mm stop-plane contact model, the 1.2 mm minimum-feature gate, and the absence of unsupported horizontal downfaces. These are geometry checks only. Physical fit depends on printer calibration and material behavior. I will update this entry only after printing and inspecting the parts.
 
 ## Tags draft
 
-soldering jig, pcb holder, wire tinning, print in place, zero hardware, no supports, workshop, electronics, compliant mechanism, dovetail
+soldering jig, pcb holder, wire tinning, adjustable jig, zero hardware, no supports, workshop, electronics, compliant mechanism, dovetail
 
 ## Contest context
 
-Drafted for the 4th MakerWorld Jigs Contest featuring the Bambu Lab H2S prize valued at `$1,990`. Verify the live contest title, rules, deadline, prize wording, and eligibility on the official contest page before publishing.
+Drafted for the Jigs Design Challenge. The indexed contest context lists a Bambu Lab H2S as the Best Overall prize and `$1,990` as the gift-card prize total, with a Jan 11, 2027 closing date. Verify the live contest title, rules, topical fit, deadline, prize wording, and eligibility on the official contest page before publishing.
+
+## AI assistance disclosure draft
+
+This draft was produced with AI-assisted parametric scripting. Indexed contest guidance says direct text-or-image-to-3D AI output is ineligible, while narrower manual AI assistance is not defined. Confirm the live MakerWorld rule before publishing.
