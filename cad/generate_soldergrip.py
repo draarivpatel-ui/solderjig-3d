@@ -60,7 +60,7 @@ JAW_HEAD_Y0 = 28.0
 JAW_HEAD_Y1 = 36.0
 JAW_HEAD_BOTTOM_Z = 13.8
 JAW_HEAD_TOP_Z = 28.0
-PIVOT_X = 11.0
+PIVOT_X = 12.0
 PIVOT_Y = RAIL_CENTER_Y
 PIVOT_PEDESTAL_RADIUS = 3.9
 PIVOT_POST_RADIUS = 2.5
@@ -70,12 +70,12 @@ PIVOT_POST_TOP_Z = 33.5
 # a vertical PCB edge. Dimensions are in the horizontal X/Y cross-section.
 PCB_NOMINAL_THICKNESS = 1.6
 PCB_CHANNEL_WIDTH = 1.8
-PCB_CHANNEL_DEPTH = 4.0
+PCB_CHANNEL_DEPTH = 6.0
 PCB_PAD_GAP_RELAXED = 1.5
 PCB_PAD_PRELOAD_TOTAL = round(PCB_NOMINAL_THICKNESS - PCB_PAD_GAP_RELAXED, 6)
 FLEX_RELIEF_WIDTH = 0.7
 FLEX_BEAM_THICKNESS = 0.45
-FLEX_RELIEF_DEPTH = 5.8
+FLEX_RELIEF_DEPTH = 6.8
 GRIP_BOTTOM_Z = 15.0
 
 # Horizontal cam lever. It drops over the integral vertical pivot post. The
@@ -386,11 +386,11 @@ def finger_pad_solids():
     z1 = JAW_HEAD_TOP_Z - 0.8
     return [
         box_at(
-            (2.4, pad_protrusion + pad_overlap, z1 - z0),
+            (4.4, pad_protrusion + pad_overlap, z1 - z0),
             (0.55, lower_inner - pad_overlap, z0),
         ),
         box_at(
-            (2.4, pad_protrusion + pad_overlap, z1 - z0),
+            (4.4, pad_protrusion + pad_overlap, z1 - z0),
             (0.55, upper_inner - pad_protrusion, z0),
         ),
     ]
@@ -466,14 +466,14 @@ def build_cam_lever():
 
     # The locking tooth prints upward as a small vertical prism. The lever is
     # flipped during assembly, so this tooth points down into the open mouth of
-    # the PCB edge-grip channel when the cam is rotated to the locked position.
+    # the PCB edge-grip channel when the lever is rotated to the engaged position.
     tooth_footprint = [
-        (-0.625, 8.8),
-        (0.625, 8.8),
-        (0.625, 11.5),
-        (0.325, 11.8),
-        (-0.325, 11.8),
-        (-0.625, 11.5),
+        (-0.625, 7.0),
+        (0.625, 7.0),
+        (0.625, 8.7),
+        (0.325, 9.0),
+        (-0.325, 9.0),
+        (-0.625, 8.7),
     ]
     tooth = extrude_xy(tooth_footprint, z1 - 0.2, 15.0, "downward locking tooth in print orientation")
     lever = add_all([lever, tooth], "cam lever with integral PCB locking tooth")
@@ -616,7 +616,7 @@ def rotation_matrix_z(angle_deg):
 def lever_print_to_use_matrix(z_angle_deg):
     # First rotate 180 degrees about Y so the printed upward locking tooth
     # points downward in use, then rotate about the vertical Z axis for the
-    # selected unlocked cam direction. The pivot center is the local origin.
+    # selected disengaged lever direction. The pivot center is the local origin.
     flip_y = np.array(((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)), dtype=float)
     matrix3 = rotation_matrix_z(z_angle_deg) @ flip_y
     return np.hstack((matrix3, np.zeros((3, 1), dtype=float)))
@@ -835,12 +835,12 @@ def main():
     write_render_part("left_jaw.stl", left_jaw)
     write_render_part("cam_lever.stl", lever)
 
-    # Nominal assembly. The lever is shown unlocked: maximum cam radius points
-    # outward and no cam surface touches the PCB or carriage.
+    # Nominal assembly. The lever is shown disengaged: its handle points
+    # outward and no depth-stop tooth touches the PCB or carriage.
     right_jaw_asm = right_jaw.translate((RIGHT_INNER_FACE_X, 0.0, 0.0))
     left_jaw_asm = left_jaw.translate((LEFT_INNER_FACE_X, 0.0, 0.0))
-    right_lever_asm = place_lever_in_use(lever, -90.0, RIGHT_INNER_FACE_X + PIVOT_X)
-    left_lever_asm = place_lever_in_use(lever, 90.0, LEFT_INNER_FACE_X - PIVOT_X)
+    right_lever_asm = place_lever_in_use(lever, 180.0, RIGHT_INNER_FACE_X + PIVOT_X)
+    left_lever_asm = place_lever_in_use(lever, 0.0, LEFT_INNER_FACE_X - PIVOT_X)
     assembly_parts = {
         "rail": rail,
         "left_jaw": left_jaw_asm,
@@ -858,14 +858,15 @@ def main():
     if bad_interference:
         raise RuntimeError("nominal assembly interference detected: " + repr(bad_interference))
 
-    # Adversarial range audit. A 180-degree in-plane locking swing would make
-    # long thumb handles collide at narrow PCB settings, so the locking tooth
-    # is perpendicular to the handle and uses a quarter-turn motion. Check the
-    # unlocked and locked extremes rather than trusting the nominal pose.
+    # Adversarial range audit. The depth-stop teeth use a true quarter-turn
+    # motion, with handles pointing outward in the disengaged pose and the
+    # teeth moving tangentially clear of the jaw before entering the channels.
+    # Check endpoints and the midpoint rather than trusting the nominal pose.
     motion_audit = {}
     motion_angle_sets = {
-        "unlocked": (-90.0, 90.0),
-        "locked": (90.0, -90.0),
+        "disengaged": (180.0, 0.0),
+        "midswing": (135.0, -45.0),
+        "engaged": (90.0, -90.0),
     }
     for width in (MIN_PCB_WIDTH, NOMINAL_PCB_WIDTH, MAX_PCB_WIDTH):
         width_left_inner = NOMINAL_CENTER_X - width / 2.0
@@ -899,6 +900,25 @@ def main():
                     + repr(bad_motion)
                 )
             motion_audit[str(int(width)) + "mm_" + pose] = motion_pairs
+
+        # The documented workflow engages the depth stops before inserting the
+        # PCB. Probe the seated nominal board: its end planes are exactly 3 mm
+        # into each 6 mm channel, touching but not overlapping the stop teeth.
+        seated_depth = 3.0
+        pcb_probe = box_at(
+            (width + 2.0 * seated_depth, PCB_NOMINAL_THICKNESS, JAW_HEAD_TOP_Z - GRIP_BOTTOM_Z),
+            (width_left_inner - seated_depth, RAIL_CENTER_Y - PCB_NOMINAL_THICKNESS / 2.0, GRIP_BOTTOM_Z),
+        )
+        pcb_clearance = {}
+        for pose, (right_angle, left_angle) in motion_angle_sets.items():
+            probe_right = place_lever_in_use(lever, right_angle, width_right_inner + PIVOT_X)
+            probe_left = place_lever_in_use(lever, left_angle, width_left_inner - PIVOT_X)
+            volume = intersection_volume(probe_right, pcb_probe) + intersection_volume(probe_left, pcb_probe)
+            pcb_clearance[pose] = round(volume, 9)
+        bad_pcb_clearance = {pose: volume for pose, volume in pcb_clearance.items() if volume > 0.0}
+        if bad_pcb_clearance:
+            raise RuntimeError("depth-stop PCB overlap at " + str(width) + " mm: " + repr(bad_pcb_clearance))
+        motion_audit[str(int(width)) + "mm_seated_pcb_probe"] = pcb_clearance
 
     # Five independently arranged printed components in the 3MF plate.
     plate_solids = [
@@ -979,23 +999,24 @@ def main():
             "hub_radius": CAM_HUB_RADIUS,
             "eccentric_disk_radius": CAM_DISK_RADIUS,
             "eccentricity": CAM_DISK_ECCENTRICITY,
-            "unlocked_inward_radius": CAM_MIN_INWARD_RADIUS,
-            "locked_inward_radius_after_half_turn": CAM_MAX_INWARD_RADIUS_LOCKED,
+            "round_plate_minimum_inward_radius": CAM_MIN_INWARD_RADIUS,
+            "round_plate_maximum_inward_radius": CAM_MAX_INWARD_RADIUS_LOCKED,
             "locking_tooth": {
                 "print_orientation": "tooth protrudes upward while the large lever face prints flat on z = 0",
                 "use_orientation": "lever is flipped over during assembly so the tooth points downward",
-                "free_length_in_use": 11.8,
-                "plan_form": "2.7 mm long x 1.25 mm wide chamfered vertical tooth",
-                "action": "in the unlocked pose the tooth is swung outward; a quarter turn swings it across the open mouth of the PCB edge-grip channel for positive retention",
+                "free_length_in_use": 9.0,
+                "plan_form": "2.0 mm long x 1.25 mm wide chamfered vertical tooth",
+                "action": "in the disengaged pose the tooth is swung tangentially clear; a quarter turn places it 3 to 5 mm inside the PCB edge-grip channel as a repeatable insertion-depth stop, not a board lock",
             },
-            "motion_note": "the flat lever rotates about the vertical printed post; the locking tooth is perpendicular to the thumb handle so a quarter turn moves it between the outward unlocked pose and the PCB channel mouth without swinging long handles into each other",
+            "motion_note": "the flat lever rotates about the vertical printed post through a true 90-degree quarter turn; it is an insertion-depth stop only and does not positively lock or clamp the PCB",
         },
-        "cam_motion_range_audit": {
+        "depth_stop_motion_range_audit": {
             "widths_mm": [MIN_PCB_WIDTH, NOMINAL_PCB_WIDTH, MAX_PCB_WIDTH],
-            "unlocked_angles_deg": {"right": -90.0, "left": 90.0},
-            "locked_angles_deg": {"right": 90.0, "left": -90.0},
+            "disengaged_angles_deg": {"right": 180.0, "left": 0.0},
+            "midswing_angles_deg": {"right": 135.0, "left": -45.0},
+            "engaged_angles_deg": {"right": 90.0, "left": -90.0},
             "boolean_interference_mm3": motion_audit,
-            "summary": "0.0 mm3 rigid-part overlap at 20, 60, and 100 mm in both quarter-turn endpoint poses",
+            "summary": "0.0 mm3 rigid-part overlap at 20, 60, and 100 mm in disengaged, midswing, and engaged quarter-turn poses; seated-PCB probes also report 0.0 mm3 overlap",
         },
         "nominal_assembly": {
             "pcb_width": NOMINAL_PCB_WIDTH,
@@ -1004,9 +1025,9 @@ def main():
             "left_pivot_x": LEFT_INNER_FACE_X - PIVOT_X,
             "right_pivot_x": RIGHT_INNER_FACE_X + PIVOT_X,
             "lever_bottom_z": LEVER_BOTTOM_Z_USE,
-            "pose": "levers unlocked with cam teeth swung outward away from the PCB channel mouths",
+            "pose": "levers disengaged with depth-stop teeth swung tangentially clear of the PCB edge channels",
             "boolean_interference_mm3": interference,
-            "interference_summary": "0.0 mm3 overlap for every pair of rigid printed parts in this nominal unlocked assembly pose",
+            "interference_summary": "0.0 mm3 overlap for every pair of rigid printed parts in this nominal disengaged assembly pose",
         },
         "tolerances": {
             "dovetail_clearance_note": "0.275 mm per side and 0.25 mm floor lift are nominal CAD allowances, not measured print results",

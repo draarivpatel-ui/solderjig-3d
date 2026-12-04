@@ -161,7 +161,7 @@ test("binary STLs are watertight, outward wound, positive volume, and print flat
   const expectedTriangles = new Map([
     ["soldergrip_rail_base.stl", 884],
     ["soldergrip_jaw_pair.stl", 1908],
-    ["soldergrip_cam_lever.stl", 1916]
+    ["soldergrip_cam_lever.stl", 1900]
   ]);
   for (const filename of mainStls) {
     const mesh = validateMesh(filename);
@@ -185,14 +185,20 @@ test("dimensions record the required mechanism, clearance, range, and zero inter
   assert.equal(Object.keys(interference).length, 10);
   assert.ok(Object.values(interference).every((value) => value === 0), "nominal assembly overlap is not exactly 0.0 mm3");
   assert.match(dimensions.nominal_assembly.interference_summary, /0\.0 mm3 overlap/);
-  const motion = dimensions.cam_motion_range_audit;
+  const motion = dimensions.depth_stop_motion_range_audit;
   assert.deepEqual(motion.widths_mm, [20, 60, 100]);
-  assert.deepEqual(motion.unlocked_angles_deg, { right: -90, left: 90 });
-  assert.deepEqual(motion.locked_angles_deg, { right: 90, left: -90 });
-  assert.equal(Object.keys(motion.boolean_interference_mm3).length, 6);
-  for (const pose of Object.values(motion.boolean_interference_mm3)) {
-    assert.equal(Object.keys(pose).length, 10);
-    assert.ok(Object.values(pose).every((value) => value === 0), "cam range overlap is not exactly 0.0 mm3");
+  assert.deepEqual(motion.disengaged_angles_deg, { right: 180, left: 0 });
+  assert.deepEqual(motion.midswing_angles_deg, { right: 135, left: -45 });
+  assert.deepEqual(motion.engaged_angles_deg, { right: 90, left: -90 });
+  assert.equal(Object.keys(motion.boolean_interference_mm3).length, 12);
+  for (const [name, pose] of Object.entries(motion.boolean_interference_mm3)) {
+    if (name.endsWith("seated_pcb_probe")) {
+      assert.equal(Object.keys(pose).length, 3);
+      assert.ok(Object.values(pose).every((value) => value === 0), "seated PCB depth-stop overlap is not exactly 0.0 mm3");
+    } else {
+      assert.equal(Object.keys(pose).length, 10);
+      assert.ok(Object.values(pose).every((value) => value === 0), "depth-stop range overlap is not exactly 0.0 mm3");
+    }
   }
 });
 
@@ -258,8 +264,8 @@ test("companion model exposes correct geometry and an exact 30 second demo plan"
     rightInner: 100,
     leftOuter: 48,
     rightOuter: 132,
-    leftPivot: 69,
-    rightPivot: 111
+    leftPivot: 68,
+    rightPivot: 112
   });
   assert.deepEqual(JSON.parse(JSON.stringify(model.layoutForWidth(100))), {
     width: 100,
@@ -267,8 +273,8 @@ test("companion model exposes correct geometry and an exact 30 second demo plan"
     rightInner: 140,
     leftOuter: 8,
     rightOuter: 172,
-    leftPivot: 29,
-    rightPivot: 151
+    leftPivot: 28,
+    rightPivot: 152
   });
   assert.equal(model.channelForAwg(18).halfWidth, 0.72);
   assert.equal(model.channelForAwg(26).depth, 0.48);

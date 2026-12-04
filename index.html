@@ -29,7 +29,7 @@
 
         <svg id="mechanismSvg" viewBox="0 0 920 520" role="img" aria-labelledby="svgTitle svgDesc">
           <title id="svgTitle">Top view of the SolderGrip adjustable PCB and wire soldering jig</title>
-          <desc id="svgDesc">A scaled diagram of the slotted rail, two sliding jaws, a vertical PCB edge, cam levers, and five wire tinning channels.</desc>
+          <desc id="svgDesc">A scaled diagram of the slotted rail, two sliding jaws, a vertical PCB edge, depth-stop levers, and five wire tinning channels.</desc>
           <defs>
             <pattern id="benchGrid" width="24" height="24" patternUnits="userSpaceOnUse">
               <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#263241" stroke-width="1" opacity="0.48"/>
@@ -73,9 +73,9 @@
         </section>
 
         <section class="control-section" aria-labelledby="camHeading">
-          <h2 id="camHeading">Cam lock</h2>
-          <button type="button" class="lock-toggle" id="lockButton" aria-pressed="false">Lock both cam levers</button>
-          <p class="control-help">A quarter turn swings each printed tooth across the open mouth of the PCB edge channel.</p>
+          <h2 id="camHeading">Depth stops</h2>
+          <button type="button" class="lock-toggle" id="lockButton" aria-pressed="false">Engage both depth stops</button>
+          <p class="control-help">A quarter turn places each printed tooth 3 mm inside the edge channel as an insertion-depth stop. It does not lock the PCB.</p>
         </section>
 
         <section class="control-section proof-section" aria-labelledby="proofHeading">
@@ -108,8 +108,8 @@
           <dd id="wireData">22 AWG, 1.06 mm opening</dd>
         </div>
         <div>
-          <dt>Cam state</dt>
-          <dd id="camData">Unlocked</dd>
+          <dt>Depth-stop state</dt>
+          <dd id="camData">Disengaged</dd>
         </div>
       </dl>
     </section>

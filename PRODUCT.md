@@ -12,7 +12,7 @@ static HTML, CSS, and vanilla JavaScript. This is confirmed by the delegated bui
 
 ## Users
 
-Primary users are MakerWorld judges and makers evaluating the SolderGrip 3D print concept. They need to understand the clamping range, wire gauge channels, motion sequence, and print honesty boundary quickly. Inferred from the delegated brief because this is a subagent build with no interview round.
+Primary users are MakerWorld judges and makers evaluating the SolderGrip 3D print concept. They need to understand the PCB width range, wire gauge channels, motion sequence, and print honesty boundary quickly. Inferred from the delegated brief because this is a subagent build with no interview round.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ The companion page explains and demonstrates a print-flat compliant PCB and wire
 
 ## Positioning
 
-The jig differs from screw or magnet vises by combining a sliding dovetail rail, compliant printed edge fingers, and drop-on horizontal cam levers with no screws, springs, magnets, or metal hardware. Inferred from the delegated brief.
+The jig differs from screw or magnet vises by combining a sliding dovetail rail, compliant printed edge fingers, and drop-on horizontal depth-stop levers with no screws, springs, magnets, or metal hardware. Inferred from the delegated brief.
 
 ## Operating Context
 

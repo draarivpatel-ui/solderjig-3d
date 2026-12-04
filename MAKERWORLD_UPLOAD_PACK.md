@@ -8,7 +8,7 @@ SolderGrip 3D Print-Flat Zero-Hardware PCB and Wire Soldering Jig
 
 ## Short description
 
-A print-flat soldering jig concept with a weighted-profile slotted base rail, sliding dovetail jaw carriages, compliant PCB edge-grip fingers, printed cam-lock thumb levers, and five V-groove wire-tinning channels. The nominal design adjusts for PCBs from 20 mm to 100 mm wide and uses no screws, springs, magnets, or other hardware.
+A print-flat soldering jig concept with a weighted-profile slotted base rail, sliding dovetail jaw carriages, compliant PCB edge-grip fingers, printed depth-stop thumb levers, and five V-groove wire-tinning channels. The nominal design adjusts for PCBs from 20 mm to 100 mm wide and uses no screws, springs, magnets, or other hardware.
 
 ## Required real print photographs
 
@@ -20,7 +20,7 @@ A print-flat soldering jig concept with a weighted-profile slotted base rail, sl
 
 ## Contest entry draft
 
-I designed SolderGrip 3D as a compact soldering helper that is fully printable and uses no separate hardware. The base rail carries one sliding dovetail track. Two jaw carriages move along that track to fit narrow or wide PCBs. Each carriage uses thin printed flex fingers and a shallow edge channel to hold the side of a nominal 1.6 mm PCB. Separate printed cam levers rotate on printed pivot posts and act as lift-out retainers while the board is being soldered.
+I designed SolderGrip 3D as a compact soldering helper that is fully printable and uses no separate hardware. The base rail carries one sliding dovetail track. Two jaw carriages move along that track to fit narrow or wide PCBs. Each carriage uses thin printed flex fingers and a shallow edge channel to hold the side of a nominal 1.6 mm PCB. Separate printed depth-stop levers rotate on printed pivot posts through a true quarter turn. Their teeth provide repeatable 3 mm edge-insertion stops; they do not lock or clamp the board.
 
 The rail also includes five V-shaped wire alignment channels for 18, 20, 22, 24, and 26 AWG solid wire. The grooves are sized so the wire remains accessible to a soldering iron rather than being buried in plastic.
 
@@ -40,10 +40,10 @@ These are starting settings only. I am not claiming measured print performance. 
 ## Assembly draft
 
 - Slide the left and right jaw carriages into the rail dovetail.
-- Drop one cam lever over each printed pivot post.
+- Drop one depth-stop lever over each printed pivot post.
 - Set the jaw spacing for the PCB.
-- Insert the PCB edges while the levers are unlocked.
-- Quarter-turn both levers so their teeth cross the open edge-channel mouths.
+- Quarter-turn both levers so their teeth enter the edge channels before insertion.
+- Insert the PCB edges until they seat at the nominal 3 mm stop planes.
 - Use the wire grooves only for alignment and short-duration tinning access.
 
 ## Safety note draft

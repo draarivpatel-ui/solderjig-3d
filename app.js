@@ -4,7 +4,7 @@
   var RAIL_LENGTH = 180;
   var RAIL_CENTER_X = 90;
   var CARRIAGE_LENGTH = 32;
-  var PIVOT_OFFSET = 11;
+  var PIVOT_OFFSET = 12;
   var MIN_WIDTH = 20;
   var MAX_WIDTH = 100;
   var DEMO_DURATION_MS = 30000;
@@ -21,9 +21,9 @@
     { t: 0, width: 20, awg: 18, locked: false, note: "A 20 mm narrow board spans the closest jaw setting." },
     { t: 5, width: 60, awg: 20, locked: false, note: "The carriages slide apart to the 60 mm reference setting." },
     { t: 10, width: 100, awg: 22, locked: false, note: "The 100 mm wide setting still keeps both carriages on the 180 mm rail." },
-    { t: 15, width: 100, awg: 22, locked: true, note: "The cam teeth rotate across both PCB channel mouths." },
+    { t: 15, width: 100, awg: 22, locked: true, note: "The depth-stop teeth rotate into both PCB edge channels." },
     { t: 20, width: 44, awg: 24, locked: true, note: "The 24 AWG groove is the finer wire channel in the fourth position." },
-    { t: 25, width: 80, awg: 26, locked: true, note: "The 26 AWG groove is the smallest channel and the demo ends locked." }
+    { t: 25, width: 80, awg: 26, locked: true, note: "The 26 AWG groove is the smallest channel and the demo ends with the depth stops engaged." }
   ];
 
   function clampWidth(value) {
@@ -78,11 +78,11 @@
   function buildProofText(state) {
     var layout = layoutForWidth(state.width);
     var channel = channelForAwg(state.awg);
-    var lockText = state.locked ? "locked across the PCB channel mouths" : "unlocked for PCB insertion";
+    var lockText = state.locked ? "engaged as 3 mm insertion-depth stops" : "disengaged for full-depth PCB insertion";
     return "Nominal CAD state. " +
       layout.width + " mm jaw spacing places the inner faces at " + formatMm(layout.leftInner) + " mm and " + formatMm(layout.rightInner) + " mm. " +
       channel.awg + " AWG uses a " + formatMm(channel.halfWidth * 2, 2) + " mm V opening. " +
-      "Both cam levers are " + lockText + ". This is geometry validation only, not a printed-part result.";
+      "Both depth-stop levers are " + lockText + ". They do not lock the PCB. This is geometry validation only, not a printed-part result.";
   }
 
   function api() {
@@ -296,8 +296,7 @@
   function leverMarkup(side, layout) {
     var isLeft = side === "left";
     var pivot = isLeft ? layout.leftPivot : layout.rightPivot;
-    var lockedAngle = isLeft ? -90 : 90;
-    var angle = state.locked ? lockedAngle : -lockedAngle;
+    var angle = state.locked ? (isLeft ? -90 : 90) : (isLeft ? 0 : 180);
     var transform = "translate(" + n(sx(pivot)) + " " + n(sy(32)) + ") rotate(" + angle + ")";
     var markup = "<g transform=\"" + transform + "\">";
     markup += el("circle", { class: "lever-plate", cx: -8, cy: 0, r: 34 });
@@ -376,9 +375,9 @@
     els.carriageEndsData.textContent = formatMm(layout.leftOuter) + " / " + formatMm(layout.rightOuter) + " mm";
     var channel = channelForAwg(state.awg);
     els.wireData.textContent = channel.awg + " AWG, " + formatMm(channel.halfWidth * 2, 2) + " mm opening";
-    els.camData.textContent = state.locked ? "Locked" : "Unlocked";
+    els.camData.textContent = state.locked ? "Engaged" : "Disengaged";
     els.lockButton.setAttribute("aria-pressed", state.locked ? "true" : "false");
-    els.lockButton.textContent = state.locked ? "Unlock both cam levers" : "Lock both cam levers";
+    els.lockButton.textContent = state.locked ? "Disengage both depth stops" : "Engage both depth stops";
     els.gaugeButtons.forEach(function (button) {
       var selected = Number(button.getAttribute("data-awg")) === state.awg;
       button.classList.toggle("is-selected", selected);

@@ -145,8 +145,8 @@ def main():
 
     left.location.x += 60.0
     right.location.x += 120.0
-    place_lever(lever_left, 90.0, 49.0)
-    place_lever(lever_right, -90.0, 131.0)
+    place_lever(lever_left, 0.0, 48.0)
+    place_lever(lever_right, 180.0, 132.0)
 
     cube("60 mm PCB shown for scale", (90.0, 32.0, 34.5), (60.0, 1.6, 39.0), pcb_mat, 0.35)
     cube("dark workbench", (90.0, 32.0, -2.7), (230.0, 118.0, 3.0), bench_mat, 1.8)

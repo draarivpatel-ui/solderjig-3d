@@ -78,11 +78,11 @@
     "grip": {
       "pcb_nominal_thickness": 1.6,
       "open_channel_width": 1.8,
-      "open_channel_depth": 4.0,
+      "open_channel_depth": 6.0,
       "relaxed_finger_pad_gap": 1.5,
       "designed_total_pad_preload": 0.1,
       "flex_beam_thickness": 0.45,
-      "flex_beam_free_length": 5.8,
+      "flex_beam_free_length": 6.8,
       "grip_z_range": [
         15.0,
         28.0
@@ -90,7 +90,7 @@
       "construction": "two opposed vertical flexural fingers per jaw, formed by open vertical relief slots"
     },
     "integral_pivot_post": {
-      "center_x_from_inner_face": 11.0,
+      "center_x_from_inner_face": 12.0,
       "post_radius": 2.5,
       "post_top_z": 33.5,
       "retention": "horizontal cam lever drops over the post and is gravity retained during normal bench use"
@@ -104,33 +104,37 @@
     "hub_radius": 5.5,
     "eccentric_disk_radius": 9.8,
     "eccentricity": 2.2,
-    "unlocked_inward_radius": 5.5,
-    "locked_inward_radius_after_half_turn": 12.0,
+    "round_plate_minimum_inward_radius": 5.5,
+    "round_plate_maximum_inward_radius": 12.0,
     "locking_tooth": {
       "print_orientation": "tooth protrudes upward while the large lever face prints flat on z = 0",
       "use_orientation": "lever is flipped over during assembly so the tooth points downward",
-      "free_length_in_use": 11.8,
-      "plan_form": "2.7 mm long x 1.25 mm wide chamfered vertical tooth",
-      "action": "in the unlocked pose the tooth is swung outward; a quarter turn swings it across the open mouth of the PCB edge-grip channel for positive retention"
+      "free_length_in_use": 9.0,
+      "plan_form": "2.0 mm long x 1.25 mm wide chamfered vertical tooth",
+      "action": "in the disengaged pose the tooth is swung tangentially clear; a quarter turn places it 3 to 5 mm inside the PCB edge-grip channel as a repeatable insertion-depth stop, not a board lock"
     },
-    "motion_note": "the flat lever rotates about the vertical printed post; the locking tooth is perpendicular to the thumb handle so a quarter turn moves it between the outward unlocked pose and the PCB channel mouth without swinging long handles into each other"
+    "motion_note": "the flat lever rotates about the vertical printed post through a true 90-degree quarter turn; it is an insertion-depth stop only and does not positively lock or clamp the PCB"
   },
-  "cam_motion_range_audit": {
+  "depth_stop_motion_range_audit": {
     "widths_mm": [
       20.0,
       60.0,
       100.0
     ],
-    "unlocked_angles_deg": {
-      "right": -90.0,
-      "left": 90.0
+    "disengaged_angles_deg": {
+      "right": 180.0,
+      "left": 0.0
     },
-    "locked_angles_deg": {
+    "midswing_angles_deg": {
+      "right": 135.0,
+      "left": -45.0
+    },
+    "engaged_angles_deg": {
       "right": 90.0,
       "left": -90.0
     },
     "boolean_interference_mm3": {
-      "20mm_unlocked": {
+      "20mm_disengaged": {
         "rail__vs__left_jaw": 0.0,
         "rail__vs__right_jaw": 0.0,
         "rail__vs__left_cam_lever": 0.0,
@@ -142,7 +146,7 @@
         "right_jaw__vs__right_cam_lever": 0.0,
         "left_cam_lever__vs__right_cam_lever": 0.0
       },
-      "20mm_locked": {
+      "20mm_midswing": {
         "rail__vs__left_jaw": 0.0,
         "rail__vs__right_jaw": 0.0,
         "rail__vs__left_cam_lever": 0.0,
@@ -154,7 +158,7 @@
         "right_jaw__vs__right_cam_lever": 0.0,
         "left_cam_lever__vs__right_cam_lever": 0.0
       },
-      "60mm_unlocked": {
+      "20mm_engaged": {
         "rail__vs__left_jaw": 0.0,
         "rail__vs__right_jaw": 0.0,
         "rail__vs__left_cam_lever": 0.0,
@@ -166,7 +170,12 @@
         "right_jaw__vs__right_cam_lever": 0.0,
         "left_cam_lever__vs__right_cam_lever": 0.0
       },
-      "60mm_locked": {
+      "20mm_seated_pcb_probe": {
+        "disengaged": 0.0,
+        "midswing": 0.0,
+        "engaged": 0.0
+      },
+      "60mm_disengaged": {
         "rail__vs__left_jaw": 0.0,
         "rail__vs__right_jaw": 0.0,
         "rail__vs__left_cam_lever": 0.0,
@@ -178,7 +187,7 @@
         "right_jaw__vs__right_cam_lever": 0.0,
         "left_cam_lever__vs__right_cam_lever": 0.0
       },
-      "100mm_unlocked": {
+      "60mm_midswing": {
         "rail__vs__left_jaw": 0.0,
         "rail__vs__right_jaw": 0.0,
         "rail__vs__left_cam_lever": 0.0,
@@ -190,7 +199,7 @@
         "right_jaw__vs__right_cam_lever": 0.0,
         "left_cam_lever__vs__right_cam_lever": 0.0
       },
-      "100mm_locked": {
+      "60mm_engaged": {
         "rail__vs__left_jaw": 0.0,
         "rail__vs__right_jaw": 0.0,
         "rail__vs__left_cam_lever": 0.0,
@@ -201,18 +210,64 @@
         "right_jaw__vs__left_cam_lever": 0.0,
         "right_jaw__vs__right_cam_lever": 0.0,
         "left_cam_lever__vs__right_cam_lever": 0.0
+      },
+      "60mm_seated_pcb_probe": {
+        "disengaged": 0.0,
+        "midswing": 0.0,
+        "engaged": 0.0
+      },
+      "100mm_disengaged": {
+        "rail__vs__left_jaw": 0.0,
+        "rail__vs__right_jaw": 0.0,
+        "rail__vs__left_cam_lever": 0.0,
+        "rail__vs__right_cam_lever": 0.0,
+        "left_jaw__vs__right_jaw": 0.0,
+        "left_jaw__vs__left_cam_lever": 0.0,
+        "left_jaw__vs__right_cam_lever": 0.0,
+        "right_jaw__vs__left_cam_lever": 0.0,
+        "right_jaw__vs__right_cam_lever": 0.0,
+        "left_cam_lever__vs__right_cam_lever": 0.0
+      },
+      "100mm_midswing": {
+        "rail__vs__left_jaw": 0.0,
+        "rail__vs__right_jaw": 0.0,
+        "rail__vs__left_cam_lever": 0.0,
+        "rail__vs__right_cam_lever": 0.0,
+        "left_jaw__vs__right_jaw": 0.0,
+        "left_jaw__vs__left_cam_lever": 0.0,
+        "left_jaw__vs__right_cam_lever": 0.0,
+        "right_jaw__vs__left_cam_lever": 0.0,
+        "right_jaw__vs__right_cam_lever": 0.0,
+        "left_cam_lever__vs__right_cam_lever": 0.0
+      },
+      "100mm_engaged": {
+        "rail__vs__left_jaw": 0.0,
+        "rail__vs__right_jaw": 0.0,
+        "rail__vs__left_cam_lever": 0.0,
+        "rail__vs__right_cam_lever": 0.0,
+        "left_jaw__vs__right_jaw": 0.0,
+        "left_jaw__vs__left_cam_lever": 0.0,
+        "left_jaw__vs__right_cam_lever": 0.0,
+        "right_jaw__vs__left_cam_lever": 0.0,
+        "right_jaw__vs__right_cam_lever": 0.0,
+        "left_cam_lever__vs__right_cam_lever": 0.0
+      },
+      "100mm_seated_pcb_probe": {
+        "disengaged": 0.0,
+        "midswing": 0.0,
+        "engaged": 0.0
       }
     },
-    "summary": "0.0 mm3 rigid-part overlap at 20, 60, and 100 mm in both quarter-turn endpoint poses"
+    "summary": "0.0 mm3 rigid-part overlap at 20, 60, and 100 mm in disengaged, midswing, and engaged quarter-turn poses; seated-PCB probes also report 0.0 mm3 overlap"
   },
   "nominal_assembly": {
     "pcb_width": 60.0,
     "left_inner_face_x": 60.0,
     "right_inner_face_x": 120.0,
-    "left_pivot_x": 49.0,
-    "right_pivot_x": 131.0,
+    "left_pivot_x": 48.0,
+    "right_pivot_x": 132.0,
     "lever_bottom_z": 28.3,
-    "pose": "levers unlocked with cam teeth swung outward away from the PCB channel mouths",
+    "pose": "levers disengaged with depth-stop teeth swung tangentially clear of the PCB edge channels",
     "boolean_interference_mm3": {
       "rail__vs__left_jaw": 0.0,
       "rail__vs__right_jaw": 0.0,
@@ -225,7 +280,7 @@
       "right_jaw__vs__right_cam_lever": 0.0,
       "left_cam_lever__vs__right_cam_lever": 0.0
     },
-    "interference_summary": "0.0 mm3 overlap for every pair of rigid printed parts in this nominal unlocked assembly pose"
+    "interference_summary": "0.0 mm3 overlap for every pair of rigid printed parts in this nominal disengaged assembly pose"
   },
   "tolerances": {
     "dovetail_clearance_note": "0.275 mm per side and 0.25 mm floor lift are nominal CAD allowances, not measured print results",
@@ -308,10 +363,10 @@
         ],
         "bbox_max": [
           153.600006,
-          109.599998,
+          107.599998,
           15.0
         ],
-        "triangles": 958
+        "triangles": 950
       },
       {
         "object_name": "right cam lever flat",
@@ -323,10 +378,10 @@
         ],
         "bbox_max": [
           207.600006,
-          109.599998,
+          107.599998,
           15.0
         ],
-        "triangles": 958
+        "triangles": 950
       }
     ]
   },
@@ -338,13 +393,13 @@
     },
     "soldergrip_jaw_pair.stl": {
       "triangles": 1908,
-      "volume_mm3": 9646.439,
-      "surface_area_mm2": 5556.915
+      "volume_mm3": 9695.772,
+      "surface_area_mm2": 5890.29
     },
     "soldergrip_cam_lever.stl": {
-      "triangles": 1916,
-      "volume_mm3": 3242.494,
-      "surface_area_mm2": 3319.504
+      "triangles": 1900,
+      "volume_mm3": 3211.899,
+      "surface_area_mm2": 3259.692
     }
   }
 }
