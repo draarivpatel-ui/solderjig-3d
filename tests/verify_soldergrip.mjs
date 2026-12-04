@@ -355,9 +355,34 @@ test("HTML and JavaScript are offline, accessible, and use explicit button types
   const html = readText("index.html");
   const js = readText("app.js");
   const css = readText("styles.css");
+  const socialTags = [
+    '<meta property="og:title" content="SolderGrip 3D">',
+    '<meta property="og:description" content="Zero-hardware print-flat soldering jig with CAD-checked clearances, depth stops, wire channels, and an offline companion.">',
+    '<meta property="og:url" content="https://aariv.xyz/solderjig-3d/">',
+    '<meta property="og:image" content="https://aariv.xyz/solderjig-3d/docs/og-preview.png">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="CAD render social preview of the SolderGrip 3D soldering jig with key design numbers.">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:image" content="https://aariv.xyz/solderjig-3d/docs/og-preview.png">',
+    '<meta name="twitter:image:alt" content="CAD render social preview of the SolderGrip 3D soldering jig with key design numbers.">',
+  ];
+  for (const tag of socialTags) {
+    assert.ok(html.includes(tag), "missing social metadata: " + tag);
+  }
+  const social = fs.readFileSync(path.join(root, "docs/og-preview.png"));
+  assert.equal(social.subarray(1, 4).toString("ascii"), "PNG", "social preview is not a PNG");
+  assert.equal(social.readUInt32BE(16), 1200, "social preview width is not 1200");
+  assert.equal(social.readUInt32BE(20), 630, "social preview height is not 630");
+  assert.ok(social.length > 100000, "social preview is unexpectedly small");
+  assert.ok(social.includes(Buffer.from("CAD RENDER - NOT A PRINTED PART PHOTO", "ascii")), "social preview lacks the honesty label metadata");
   assert.match(html, /aria-live="polite"/);
   assert.match(html, /Run 30s judge demo/);
-  assert.ok(!/https?:\/\//.test(html + js + css), "companion uses a network URL");
+  const htmlWithoutSocialMeta = html
+    .split("\n")
+    .filter((line) => !/^\s*<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>\s*$/.test(line))
+    .join("\n");
+  assert.ok(!/https?:\/\//.test(htmlWithoutSocialMeta + js + css), "companion uses a network URL outside social metadata");
   assert.ok(!/fetch\s*\(|XMLHttpRequest|import\s*\(/.test(js), "companion performs network or dynamic module work");
   const buttonTags = [...html.matchAll(/<button\b[^>]*>/g)].map((match) => match[0]);
   assert.ok(buttonTags.length >= 7, "expected demo, reset, lock, and five gauge buttons");
