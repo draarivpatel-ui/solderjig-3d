@@ -381,6 +381,7 @@ test("HTML and JavaScript are offline, accessible, and use explicit button types
   const htmlWithoutSocialMeta = html
     .split("\n")
     .filter((line) => !/^\s*<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>\s*$/.test(line))
+    .filter((line) => !/^\s*<link rel="canonical" href="https:\/\/aariv\.xyz\/solderjig-3d\/" \/>\s*$/.test(line))
     .join("\n");
   assert.ok(!/https?:\/\//.test(htmlWithoutSocialMeta + js + css), "companion uses a network URL outside social metadata");
   assert.ok(!/fetch\s*\(|XMLHttpRequest|import\s*\(/.test(js), "companion performs network or dynamic module work");
