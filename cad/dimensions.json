@@ -68,6 +68,7 @@
   "jaw_carriages": {
     "count_in_pair_stl": 2,
     "carriage_length": 32.0,
+    "head_chamfer_angle_from_vertical_deg": 43.5,
     "sliding_clearance_per_side": 0.275,
     "vertical_floor_clearance": 0.25,
     "pcb_width_range": [
@@ -420,8 +421,8 @@
     },
     "soldergrip_jaw_pair.stl": {
       "triangles": 1336,
-      "volume_mm3": 10850.296,
-      "surface_area_mm2": 6242.043
+      "volume_mm3": 10841.945,
+      "surface_area_mm2": 6238.847
     },
     "soldergrip_cam_lever.stl": {
       "triangles": 680,

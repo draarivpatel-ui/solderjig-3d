@@ -60,6 +60,7 @@ JAW_HEAD_Y0 = 26.0
 JAW_HEAD_Y1 = 38.0
 JAW_HEAD_BOTTOM_Z = 13.8
 JAW_HEAD_TOP_Z = 28.0
+JAW_HEAD_CHAMFER_ANGLE_DEG = 43.5
 PIVOT_X = 12.0
 PIVOT_Y = RAIL_CENTER_Y
 PIVOT_POST_RADIUS = 2.8
@@ -410,8 +411,8 @@ def head_profile_yz():
     yc = RAIL_CENTER_Y
     full_half = (JAW_HEAD_Y1 - JAW_HEAD_Y0) / 2.0
     spine_half = FOOT_NECK_HALF_WIDTH
-    chamfer = full_half - spine_half
-    z_shoulder = JAW_HEAD_BOTTOM_Z + chamfer
+    chamfer_run = full_half - spine_half
+    z_shoulder = JAW_HEAD_BOTTOM_Z + chamfer_run / math.tan(math.radians(JAW_HEAD_CHAMFER_ANGLE_DEG))
     return [
         (yc - spine_half, JAW_HEAD_BOTTOM_Z),
         (yc + spine_half, JAW_HEAD_BOTTOM_Z),
@@ -1007,6 +1008,7 @@ def main():
         "jaw_carriages": {
             "count_in_pair_stl": 2,
             "carriage_length": CARRIAGE_LENGTH,
+            "head_chamfer_angle_from_vertical_deg": JAW_HEAD_CHAMFER_ANGLE_DEG,
             "sliding_clearance_per_side": DOVETAIL_CLEARANCE_PER_SIDE,
             "vertical_floor_clearance": DOVETAIL_VERTICAL_CLEARANCE,
             "pcb_width_range": [MIN_PCB_WIDTH, MAX_PCB_WIDTH],
